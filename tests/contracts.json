@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "text": { "type": "string", "minLength": 1 },
+    "uuid": { "type": "string", "format": "uuid" },
+    "status": { "enum": ["CREATED", "PAID", "COOKING", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"] },
+    "priceAndZone": {
+      "type": "object",
+      "required": ["totalAmount", "currency", "deliveryZone"],
+      "properties": {
+        "totalAmount": { "type": "number", "exclusiveMinimum": 0 },
+        "currency": { "const": "EUR" },
+        "deliveryZone": { "enum": ["CENTER", "OUTSKIRTS"] }
+      }
+    },
+    "summary": {
+      "allOf": [{ "$ref": "#/$defs/priceAndZone" }],
+      "required": ["id", "status"],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "status": { "$ref": "#/$defs/status" }
+      }
+    },
+    "orders": { "type": "array", "items": { "$ref": "#/$defs/summary" } },
+    "order": {
+      "allOf": [{ "$ref": "#/$defs/summary" }],
+      "required": ["address", "items", "cancellationReason"],
+      "properties": {
+        "address": {
+          "type": "object",
+          "required": ["city", "street", "house", "apartment", "postcode"],
+          "properties": {
+            "city": { "$ref": "#/$defs/text" },
+            "street": { "$ref": "#/$defs/text" },
+            "house": { "$ref": "#/$defs/text" },
+            "apartment": { "type": ["string", "null"] },
+            "postcode": { "$ref": "#/$defs/text" }
+          }
+        },
+        "items": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["name", "size", "qty"],
+            "properties": {
+              "name": { "$ref": "#/$defs/text" },
+              "size": { "enum": ["SMALL", "MEDIUM", "LARGE"] },
+              "qty": { "type": "integer", "minimum": 1 }
+            }
+          }
+        },
+        "cancellationReason": { "anyOf": [{ "$ref": "#/$defs/text" }, { "type": "null" }] }
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": ["timestamp", "status", "error", "message", "path"],
+      "properties": {
+        "timestamp": { "type": "string", "format": "date-time" },
+        "status": { "type": "integer" },
+        "error": { "$ref": "#/$defs/text" },
+        "message": { "$ref": "#/$defs/text" },
+        "path": { "$ref": "#/$defs/text" }
+      }
+    },
+    "board": {
+      "allOf": [{ "$ref": "#/$defs/priceAndZone" }],
+      "required": ["id", "currentStatus", "paymentReceived", "cookingStarted", "courierAssigned", "delivered", "nextSuggestedCommand"],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "currentStatus": { "$ref": "#/$defs/status" },
+        "paymentReceived": { "type": "boolean" },
+        "cookingStarted": { "type": "boolean" },
+        "courierAssigned": { "type": "boolean" },
+        "delivered": { "type": "boolean" },
+        "nextSuggestedCommand": { "$ref": "#/$defs/text" }
+      }
+    },
+    "step": {
+      "type": "object",
+      "required": ["orderId", "executedCommand", "emittedEvent", "currentStatus", "policyName", "suggestedNextCommand", "explanation", "board"],
+      "properties": {
+        "orderId": { "$ref": "#/$defs/uuid" },
+        "executedCommand": { "$ref": "#/$defs/text" },
+        "emittedEvent": { "$ref": "#/$defs/text" },
+        "currentStatus": { "$ref": "#/$defs/status" },
+        "policyName": { "$ref": "#/$defs/text" },
+        "suggestedNextCommand": { "$ref": "#/$defs/text" },
+        "explanation": { "$ref": "#/$defs/text" },
+        "board": { "$ref": "#/$defs/board" }
+      }
+    }
+  }
+}
